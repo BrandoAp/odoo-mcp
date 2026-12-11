@@ -1,0 +1,24 @@
+from fastmcp import FastMCP
+
+from odoo_mcp.tools import (
+    connection,
+    crons,
+    mail,
+    module_updates,
+    overdue_activities,
+)
+
+mcp = FastMCP("odoo-mcp")
+connection.register(mcp)
+crons.register(mcp)
+mail.register(mcp)
+module_updates.register(mcp)
+overdue_activities.register(mcp)
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()
