@@ -1,0 +1,43 @@
+site_name: odoo-mcp
+site_description: Read-only MCP server for monitoring an Odoo instance from Claude.
+repo_url: https://github.com/bavilasx/odoo-mcp
+repo_name: bavilasx/odoo-mcp
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Architecture: architecture.md
+  - Business rules: business-rules.md
+  - Development: development.md
+  - Tool reference: tools.md
