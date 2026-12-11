@@ -1,0 +1,34 @@
+# odoo-mcp over HTTP at http://localhost:8080/mcp.
+#
+#   cp .env.example .env    # then fill in the Odoo credentials
+#   docker compose up -d --build
+#
+# The server has no authentication yet, so it only listens on 127.0.0.1 (this
+# machine). Don't bind it to 0.0.0.0 or publish it on the internet without adding
+# authentication, because anyone who reaches the URL could query your Odoo.
+services:
+  odoo-mcp:
+    build: .
+    image: odoo-mcp:latest
+    container_name: odoo-mcp
+    env_file: .env
+    ports:
+      - "127.0.0.1:${ODOO_MCP_PORT:-8080}:8080"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # Checks that the server accepts connections on port 8080.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8080), timeout=3).close()"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
