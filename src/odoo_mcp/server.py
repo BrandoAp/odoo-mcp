@@ -8,6 +8,8 @@ from odoo_mcp.tools import (
     overdue_activities,
     crm_pipeline,
     crm_win_loss,
+    sales_quotations,
+    uninvoiced_orders,
 )
 
 mcp = FastMCP("odoo-mcp")
@@ -18,6 +20,8 @@ module_updates.register(mcp)
 overdue_activities.register(mcp)
 crm_pipeline.register(mcp)
 crm_win_loss.register(mcp)
+sales_quotations.register(mcp)
+uninvoiced_orders.register(mcp)
 
 
 def main() -> None:
