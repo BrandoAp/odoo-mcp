@@ -2,12 +2,13 @@ from fastmcp import FastMCP
 
 from odoo_mcp.tools import (
     connection,
+    crm_pipeline,
+    crm_win_loss,
     crons,
+    draft_entries,
     mail,
     module_updates,
     overdue_activities,
-    crm_pipeline,
-    crm_win_loss,
     sales_quotations,
     uninvoiced_orders,
 )
@@ -22,6 +23,7 @@ crm_pipeline.register(mcp)
 crm_win_loss.register(mcp)
 sales_quotations.register(mcp)
 uninvoiced_orders.register(mcp)
+draft_entries.register(mcp)
 
 
 def main() -> None:
