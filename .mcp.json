@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "odoo-mcp": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "odoo-mcp"
+      ],
+      "env": {}
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    }
+  }
+}
