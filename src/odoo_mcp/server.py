@@ -6,6 +6,8 @@ from odoo_mcp.tools import (
     mail,
     module_updates,
     overdue_activities,
+    crm_pipeline,
+    crm_win_loss,
 )
 
 mcp = FastMCP("odoo-mcp")
@@ -14,6 +16,8 @@ crons.register(mcp)
 mail.register(mcp)
 module_updates.register(mcp)
 overdue_activities.register(mcp)
+crm_pipeline.register(mcp)
+crm_win_loss.register(mcp)
 
 
 def main() -> None:
