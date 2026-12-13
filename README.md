@@ -6,18 +6,18 @@ It talks to Odoo through the standard JSON-RPC API with an API key, uses only st
 
 ## Tools
 
-| Tool | What it does | Parameters (default) |
-|---|---|---|
-| `check_connection` | Server version, database and authenticated user. | — |
-| `list_cron_issues` | Active scheduled actions that are failing or overdue. | `overdue_minutes` (30) |
-| `list_mail_failures` | Outgoing emails that failed or are stuck in the queue. | `lookback_hours` (168), `stuck_minutes` (30), `limit` (20) |
-| `module_update_status` | Modules whose deployed code differs from the version in the database, or left half installed. | `include_odoo` (false), `name` (""), `limit` (100) |
-| `overdue_activities` | Overdue activities grouped by assignee, record type and activity type. | `min_days` (1), `user` (""), `limit` (50), `exclude_system` (false) |
-| `crm_pipeline_health` | Open opportunities with problems, a summary per salesperson and won opportunities without a confirmed order. | `stale_days` (30), `limit` (50) |
-| `crm_win_loss_analysis` | Win rate, revenue and time to win by salesperson and source, plus loss reasons. | `days` (all), `limit` (30) |
-| `sales_quotations_by_salesperson` | Quotations per salesperson by state, conversion rate and pending or expired quotations. | `salesperson` (all), `days` (all), `limit` (10) |
-| `list_uninvoiced_orders` | Confirmed sales orders with an amount still to invoice. | `min_days` (30), `limit` (30) |
-| `draft_accounting_entries` | Payments and journal entries forgotten in draft, and activities left on processed payments. | `min_days` (7), `limit` (50) |
+| Tool                              | What it does                                                                                                 | Parameters (default)                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `check_connection`                | Server version, database and authenticated user.                                                             | —                                                                   |
+| `list_cron_issues`                | Active scheduled actions that are failing or overdue.                                                        | `overdue_minutes` (30)                                              |
+| `list_mail_failures`              | Outgoing emails that failed or are stuck in the queue.                                                       | `lookback_hours` (168), `stuck_minutes` (30), `limit` (20)          |
+| `module_update_status`            | Modules whose deployed code differs from the version in the database, or left half installed.                | `include_odoo` (false), `name` (""), `limit` (100)                  |
+| `overdue_activities`              | Overdue activities grouped by assignee, record type and activity type.                                       | `min_days` (1), `user` (""), `limit` (50), `exclude_system` (false) |
+| `crm_pipeline_health`             | Open opportunities with problems, a summary per salesperson and won opportunities without a confirmed order. | `stale_days` (30), `limit` (50)                                     |
+| `crm_win_loss_analysis`           | Win rate, revenue and time to win by salesperson and source, plus loss reasons.                              | `days` (all), `limit` (30)                                          |
+| `sales_quotations_by_salesperson` | Quotations per salesperson by state, conversion rate and pending or expired quotations.                      | `salesperson` (all), `days` (all), `limit` (10)                     |
+| `list_uninvoiced_orders`          | Confirmed sales orders with an amount still to invoice.                                                      | `min_days` (30), `limit` (30)                                       |
+| `draft_accounting_entries`        | Payments and journal entries forgotten in draft, and activities left on processed payments.                  | `min_days` (7), `limit` (50)                                        |
 
 Every tool returns structured JSON (pydantic models), so the client gets an output schema as well as the data. The full reference, generated from the code, is in [`docs/tools.md`](docs/tools.md).
 
@@ -43,7 +43,7 @@ Every tool returns structured JSON (pydantic models), so the client gets an outp
 ## Installation
 
 ```bash
-git clone https://github.com/bavilasx/odoo-mcp.git
+git clone https://github.com/BrandoAp/odoo-mcp.git
 cd odoo-mcp
 uv sync
 cp .env.example .env   # then fill in the values
@@ -51,13 +51,13 @@ cp .env.example .env   # then fill in the values
 
 ## Configuration
 
-| Variable | Description |
-|---|---|
-| `ODOO_URL` | Base URL of your Odoo, e.g. `https://your-instance.odoo.com` |
-| `ODOO_DB` | Database name |
-| `ODOO_USERNAME` | Login of the API user |
-| `ODOO_API_KEY` | The user's API key |
-| `LOG_LEVEL` | Optional, `INFO` by default |
+| Variable        | Description                                                  |
+| --------------- | ------------------------------------------------------------ |
+| `ODOO_URL`      | Base URL of your Odoo, e.g. `https://your-instance.odoo.com` |
+| `ODOO_DB`       | Database name                                                |
+| `ODOO_USERNAME` | Login of the API user                                        |
+| `ODOO_API_KEY`  | The user's API key                                           |
+| `LOG_LEVEL`     | Optional, `INFO` by default                                  |
 
 The server reads `.env` from the project folder even when the client starts it from another directory. Real environment variables take precedence.
 
