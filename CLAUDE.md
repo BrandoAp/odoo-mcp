@@ -40,7 +40,7 @@ uv run mkdocs serve                       # technical docs (mkdocs build is stri
 
 ## Claude Code setup
 
-- **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`): `ruff_on_edit.py` runs `ruff format` and `ruff check --fix` on every edited `.py`; `protect_files.py` blocks edits to `.env` and `uv.lock`. Still run ruff, mypy and pytest before committing.
+- **Hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`): `ruff_on_edit.py` runs `ruff format` and `ruff check --fix` on every edited `.py`; `protect_files.py` blocks edits to `.env` and `uv.lock`. They run as `uv run --no-project --quiet python …`, never `python3`: on Windows `python3` is a Microsoft Store stub that exits with 49, which Claude Code treats as a non-blocking error, so the protection would silently do nothing. `tests/test_hooks.py` checks both hooks and the commands. Still run ruff, mypy and pytest before committing.
 - **Skills:** `new-odoo-tool` is the workflow for building a tool, with templates; `odoo-query` runs read-only queries against the real Odoo (`uv run python .claude/skills/odoo-query/scripts/query.py MODEL METHOD ARGS KWARGS`). Use it instead of ad-hoc scripts.
 - **Subagent:** run `docs-sync-reviewer` before committing a change to tools or their parameters.
 - **MCP:** `.mcp.json` registers `odoo-mcp` and `context7`. All `mcp__odoo-mcp__*` tools are allowed without prompting because they are read-only.
