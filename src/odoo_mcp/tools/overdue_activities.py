@@ -22,6 +22,7 @@ from odoo_mcp.schemas.overdue_activities import (
     OverdueActivitiesReport,
     OverdueActivity,
 )
+from odoo_mcp.schemas.params import Positive
 
 FIELDS = [
     "res_model",
@@ -123,7 +124,10 @@ async def overdue_activities(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="overdue_activities")
     async def overdue_activities_tool(
-        min_days: int = 1, user: str = "", limit: int = 50, exclude_system: bool = False
+        min_days: Positive = 1,
+        user: str = "",
+        limit: Positive = 50,
+        exclude_system: bool = False,
     ) -> OverdueActivitiesReport:
         """List overdue activities (mail.activity): follow-ups, to-dos and reminders
         someone had to do that are still open with a deadline at least `min_days` days

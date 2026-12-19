@@ -71,7 +71,11 @@ def _type(schema: dict[str, Any], path: str, nested: list[tuple[str, dict[str, A
     if kind == "string" and schema.get("format") in ("date", "date-time"):
         return "date" if schema["format"] == "date" else "datetime"
     names = {"string": "string", "integer": "integer", "number": "number", "boolean": "boolean"}
-    return names.get(str(kind), str(kind or "any"))
+    shown = names.get(str(kind), str(kind or "any"))
+    bounds = [
+        f"{op} {schema[key]}" for key, op in (("minimum", "≥"), ("maximum", "≤")) if key in schema
+    ]
+    return f"{shown} ({', '.join(bounds)})" if bounds else shown
 
 
 def _anchor(path: str) -> str:
@@ -131,11 +135,11 @@ async def render() -> str:
 def main() -> None:
     content = asyncio.run(render())
     if "--check" in sys.argv:
-        if not OUTPUT.exists() or OUTPUT.read_text() != content:
+        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
             sys.exit(f"{OUTPUT} is stale: uv run python -m odoo_mcp.reference")
         return
     OUTPUT.parent.mkdir(exist_ok=True)
-    OUTPUT.write_text(content)
+    OUTPUT.write_text(content, encoding="utf-8", newline="\n")
     print(f"Wrote {OUTPUT}")
 
 

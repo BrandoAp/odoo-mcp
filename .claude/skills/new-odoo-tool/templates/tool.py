@@ -12,6 +12,7 @@ from fastmcp import FastMCP
 from odoo_mcp.schemas.example import ExampleIssue, ExampleProblem, ExampleReport
 
 from odoo_mcp.clients.odoo import OdooClient, get_client, parse_date
+from odoo_mcp.schemas.params import Positive
 
 MODEL = "some.model"
 FIELDS = ["name", "due_date"]  # never large or personal fields (payloads, images)
@@ -52,7 +53,7 @@ async def example_tool(
 
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="example_tool")
-    async def example_tool_tool(days: int = 30, limit: int = 50) -> ExampleReport:
+    async def example_tool_tool(days: Positive = 30, limit: Positive = 50) -> ExampleReport:
         """Docstring for the model: what it checks, what each problem means (with its
         name in parentheses), what the parameters do and in which order it returns
         results."""

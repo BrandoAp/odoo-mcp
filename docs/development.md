@@ -38,6 +38,14 @@ uv run mkdocs serve                       # these docs on 127.0.0.1:8000
 
 They live in `.claude/`. `.claude/settings.local.json` is personal and gitignored.
 
+The hooks run as `uv run --no-project --quiet python <script>` so they work the same on
+macOS, Linux and Windows: `python3` does not exist on a standard Windows install (it is a
+Microsoft Store shortcut that exits with code 49), and Claude Code only blocks an edit
+when a hook exits with 2, so any other failure would silently disable
+`protect_files.py`. `--no-project` because the scripts only use the standard library and
+must not sync the project's environment on every edit. `uv` has to be on the `PATH`;
+`tests/test_hooks.py` checks both hooks and their commands.
+
 ## These docs
 
 Written in Markdown in `docs/` and built with MkDocs Material. `uv run mkdocs build`

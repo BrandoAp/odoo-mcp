@@ -20,6 +20,7 @@ from odoo_mcp.clients.odoo import (
     parse_date,
     parse_datetime,
 )
+from odoo_mcp.schemas.params import Positive
 from odoo_mcp.schemas.sales_quotations import (
     PendingQuotation,
     QuotationsReport,
@@ -132,7 +133,7 @@ async def sales_quotations_by_salesperson(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="sales_quotations_by_salesperson")
     async def sales_quotations_by_salesperson_tool(
-        salesperson: str | None = None, days: int | None = None, limit: int = 10
+        salesperson: str | None = None, days: Positive | None = None, limit: Positive = 10
     ) -> QuotationsReport:
         """Count each salesperson's quotations (sale.order): total and untaxed amount
         per state (draft, sent, sale = confirmed, cancel), conversion rate (confirmed

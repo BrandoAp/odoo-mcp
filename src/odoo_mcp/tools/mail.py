@@ -5,6 +5,7 @@ from fastmcp import FastMCP
 
 from odoo_mcp.clients.odoo import OdooClient, format_datetime, get_client, parse_datetime
 from odoo_mcp.schemas.mail import MailProblem, MailReport
+from odoo_mcp.schemas.params import NonNegative, Positive
 
 MAIL_FIELDS = [
     "create_date",
@@ -85,7 +86,7 @@ async def list_mail_failures(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="list_mail_failures")
     async def list_mail_failures_tool(
-        lookback_hours: int = 168, stuck_minutes: int = 30, limit: int = 20
+        lookback_hours: Positive = 168, stuck_minutes: NonNegative = 30, limit: Positive = 20
     ) -> MailReport:
         """List Odoo's outgoing emails (mail.mail) with problems: those that failed in
         the last `lookback_hours` hours and those still queued more than `stuck_minutes`

@@ -27,6 +27,7 @@ from odoo_mcp.schemas.module_updates import (
     ModuleStatus,
     ModuleUpdatesReport,
 )
+from odoo_mcp.schemas.params import Positive
 
 ODOO_AUTHOR = "Odoo S.A."
 PENDING_STATES = ["installed", "to upgrade", "to install", "to remove"]
@@ -108,7 +109,7 @@ async def module_update_status(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="module_update_status")
     async def module_update_status_tool(
-        include_odoo: bool = False, name: str = "", limit: int = 100
+        include_odoo: bool = False, name: str = "", limit: Positive = 100
     ) -> ModuleUpdatesReport:
         """Tell whether Odoo's modules are up to date as the Apps screen sees them:
         compares the version of the code deployed on the server with the one stored in
