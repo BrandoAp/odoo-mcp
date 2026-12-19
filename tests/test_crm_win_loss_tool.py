@@ -15,12 +15,19 @@ REFERRAL = [1, "Referral"]
 
 
 def lead(id: int, status: str, **extra: Any) -> dict[str, Any]:
+    # Odoo 18 has no won_status: won is a won stage / 100% probability,
+    # lost is an archived opportunity, pending is everything else.
+    outcome = {
+        "won": {"stage_id": [4, "Won"], "probability": 100.0, "active": True},
+        "lost": {"stage_id": [2, "Qualified"], "probability": 0.0, "active": False},
+        "pending": {"stage_id": [2, "Qualified"], "probability": 50.0, "active": True},
+    }[status]
     return {
         "id": id,
         "name": f"Opportunity {id}",
         "user_id": JANE,
         "source_id": REFERRAL,
-        "won_status": status,
+        **outcome,
         "lost_reason_id": False,
         "expected_revenue": 0.0,
         "create_date": "2026-10-01 10:00:00",
@@ -44,6 +51,10 @@ def leads_data(odoo_results: dict[tuple[str, str], Any]) -> list[dict[str, Any]]
     calls: list[dict[str, Any]] = []
 
     def respond(params: dict[str, Any]) -> httpx.Response:
+        if params["args"][3] == "crm.stage":
+            return httpx.Response(
+                200, json={"jsonrpc": "2.0", "result": [{"id": 4, "is_won": True}]}
+            )
         calls.append(params)
         return httpx.Response(200, json={"jsonrpc": "2.0", "result": LEADS})
 
@@ -79,12 +90,9 @@ async def test_days_filters_by_closing_date(
     client: OdooClient, leads_data: list[dict[str, Any]]
 ) -> None:
     report = await crm_win_loss.crm_win_loss_analysis(client, days=30, now=NOW)
-    domain = leads_data[0]["args"][5][0]
-    assert ["won_status", "=", "lost"] in domain and [
-        "write_date",
-        ">=",
-        "2026-10-19 14:00:00",
-    ] in domain
+    # Won ones closed before the cutoff and the pending one was created before
+    # it; both lost ones were archived inside the period.
+    assert (report.won, report.lost, report.open) == (0, 2, 0)
     assert report.since == date(2026, 10, 19)
 
 

@@ -1,8 +1,10 @@
 """CRM wins and losses: conversion by salesperson and by source, and loss reasons.
 
 Only opportunities count (`type = opportunity`), archived ones included, because losing
-an opportunity in Odoo archives it. The outcome is `won_status` (won, lost, pending), a
-computed field Odoo stores. Conversion is won over won plus lost. Time to win goes from
+an opportunity in Odoo archives it. Odoo 18 has no `won_status` field on `crm.lead`,
+so the outcome is derived: won when the stage is a won stage (`crm.stage.is_won`) or
+the probability is 100, lost when the opportunity is archived, pending otherwise.
+Conversion is won over won plus lost. Time to win goes from
 `create_date` to `date_closed`.
 
 Odoo only sets `date_closed` when an opportunity is won: on lost ones it is almost
@@ -20,7 +22,6 @@ from fastmcp import FastMCP
 
 from odoo_mcp.clients.odoo import (
     OdooClient,
-    format_datetime,
     get_client,
     parse_datetime,
 )
@@ -35,7 +36,9 @@ LEAD_FIELDS = [
     "name",
     "user_id",
     "source_id",
-    "won_status",
+    "stage_id",
+    "probability",
+    "active",
     "lost_reason_id",
     "expected_revenue",
     "create_date",
@@ -45,6 +48,15 @@ LEAD_FIELDS = [
 NO_SALESPERSON = "No salesperson"
 NO_SOURCE = "No source"
 NO_REASON = "No reason"
+
+
+def _status(lead: dict[str, Any], won_stage_ids: set[int]) -> str:
+    stage_id = lead["stage_id"][0] if lead["stage_id"] else None
+    if stage_id in won_stage_ids or (lead["probability"] or 0) >= 100:
+        return "won"
+    if not lead["active"]:
+        return "lost"
+    return "pending"
 
 
 def _days_to_win(lead: dict[str, Any]) -> float | None:
@@ -95,30 +107,33 @@ async def crm_win_loss_analysis(
     client: OdooClient, days: int | None = None, limit: int = 30, now: datetime | None = None
 ) -> WinLossReport:
     now = now or datetime.now(UTC)
-    domain: list[Any] = [["type", "=", "opportunity"]]
-    since = None
-    if days is not None:
-        cutoff = format_datetime(now - timedelta(days=days))
-        since = (now - timedelta(days=days)).date()
-        domain += [
-            "|",
-            "|",
-            "&",
-            ["won_status", "=", "won"],
-            ["date_closed", ">=", cutoff],
-            "&",
-            ["won_status", "=", "lost"],
-            ["write_date", ">=", cutoff],
-            "&",
-            ["won_status", "=", "pending"],
-            ["create_date", ">=", cutoff],
-        ]
+    since = (now - timedelta(days=days)).date() if days is not None else None
+    won_stages: list[dict[str, Any]] = await client.execute_kw(
+        "crm.stage",
+        "search_read",
+        [[["is_won", "=", True]]],
+        {"fields": ["is_won"]},
+    )
+    won_stage_ids = {stage["id"] for stage in won_stages}
     leads: list[dict[str, Any]] = await client.execute_kw(
         "crm.lead",
         "search_read",
-        [domain],
+        [[["type", "=", "opportunity"]]],
         {"fields": LEAD_FIELDS, "context": {"active_test": False}},
     )
+    for lead in leads:
+        lead["won_status"] = _status(lead, won_stage_ids)
+    if days is not None:
+        cutoff = now - timedelta(days=days)
+
+        def _in_period(lead: dict[str, Any]) -> bool:
+            field = {"won": "date_closed", "lost": "write_date", "pending": "create_date"}[
+                lead["won_status"]
+            ]
+            moment = parse_datetime(lead[field])
+            return moment is not None and moment >= cutoff
+
+        leads = [lead for lead in leads if _in_period(lead)]
 
     total = _group("total", leads)
     lost = [lead for lead in leads if lead["won_status"] == "lost"]
