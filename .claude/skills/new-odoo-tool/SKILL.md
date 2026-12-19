@@ -23,7 +23,7 @@ Use the templates in `templates/` in this folder:
 | `src/odoo_mcp/tools/<name>.py` | `templates/tool.py` |
 | `tests/test_<name>_tool.py` | `templates/test.py` |
 
-- Logic in an async function that takes an `OdooClient` and an injectable `now`; `register(mcp)` wraps it with `@mcp.tool` and `get_client()`.
+- Logic in an async function that takes an `OdooClient` and an injectable `now`; `register(mcp)` wraps it with `@mcp.tool` and `get_client()`. Type the wrapper's integer parameters with `Positive` or `NonNegative` from `odoo_mcp.schemas.params`.
 - Read-only. Never request binary or personal fields you don't need; to know whether they are set, use `search`/`search_count` domains.
 - `parse_date` for `date` fields and `parse_datetime` for `datetime` fields.
 - Write the tool's docstring for the model that will call it, naming each problem in parentheses.

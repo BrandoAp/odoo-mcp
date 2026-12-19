@@ -5,6 +5,7 @@ from typing import Any, Literal
 from fastmcp import FastMCP
 
 from odoo_mcp.clients.odoo import OdooClient, format_datetime, get_client, parse_datetime
+from odoo_mcp.schemas.params import NonNegative, Positive
 from odoo_mcp.schemas.uninvoiced_orders import (
     Category,
     CategoryTotal,
@@ -103,7 +104,7 @@ async def list_uninvoiced_orders(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="list_uninvoiced_orders")
     async def list_uninvoiced_orders_tool(
-        min_days: int = 30, limit: int = 30
+        min_days: NonNegative = 30, limit: Positive = 30
     ) -> UninvoicedOrdersReport:
         """List confirmed sales orders that still have an amount to invoice
         (invoice_status = "to invoice") and are older than `min_days` days. Classifies

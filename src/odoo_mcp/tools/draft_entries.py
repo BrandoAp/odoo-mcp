@@ -30,6 +30,7 @@ from odoo_mcp.schemas.draft_entries import (
     DraftProblem,
     StaleActivity,
 )
+from odoo_mcp.schemas.params import NonNegative, Positive
 
 PAYMENT_FIELDS = [
     "name",
@@ -195,7 +196,7 @@ async def draft_accounting_entries(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="draft_accounting_entries")
     async def draft_accounting_entries_tool(
-        min_days: int = 7, limit: int = 50
+        min_days: NonNegative = 7, limit: Positive = 50
     ) -> DraftEntriesReport:
         """Find payments and journal entries left in draft. Draft payments neither
         move the bank nor pay their invoice; draft vendor bills and entries do not count

@@ -5,6 +5,7 @@ from fastmcp import FastMCP
 
 from odoo_mcp.clients.odoo import OdooClient, get_client, parse_datetime
 from odoo_mcp.schemas.crons import CronIssue, CronReport
+from odoo_mcp.schemas.params import NonNegative
 
 CRON_FIELDS = [
     "cron_name",
@@ -56,7 +57,7 @@ async def list_cron_issues(
 
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="list_cron_issues")
-    async def list_cron_issues_tool(overdue_minutes: int = 30) -> CronReport:
+    async def list_cron_issues_tool(overdue_minutes: NonNegative = 30) -> CronReport:
         """List Odoo's active scheduled actions (ir.cron) that are failing
         (failure_count > 0) or overdue (their next run was due more than
         `overdue_minutes` minutes ago). An empty list means they all work."""

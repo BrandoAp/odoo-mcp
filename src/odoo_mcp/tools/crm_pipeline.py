@@ -11,6 +11,7 @@ from odoo_mcp.schemas.crm_pipeline import (
     SalespersonSummary,
     WonWithoutSale,
 )
+from odoo_mcp.schemas.params import Positive
 
 LEAD_FIELDS = [
     "name",
@@ -163,7 +164,7 @@ async def crm_pipeline_health(
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="crm_pipeline_health")
     async def crm_pipeline_health_tool(
-        stale_days: int = 30, limit: int = 50
+        stale_days: Positive = 30, limit: Positive = 50
     ) -> PipelineHealthReport:
         """Review the open CRM opportunities and flag those with problems: no planned
         activity (no_activity), overdue activity (overdue_activity), expected closing

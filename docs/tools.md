@@ -36,7 +36,7 @@ List Odoo's active scheduled actions (ir.cron) that are failing (failure_count >
 
 | Parameter | Type | Default |
 |---|---|---|
-| `overdue_minutes` | integer | `30` |
+| `overdue_minutes` | integer (≥ 0) | `30` |
 
 **Response**
 
@@ -69,9 +69,9 @@ List Odoo's outgoing emails (mail.mail) with problems: those that failed in the 
 
 | Parameter | Type | Default |
 |---|---|---|
-| `lookback_hours` | integer | `168` |
-| `stuck_minutes` | integer | `30` |
-| `limit` | integer | `20` |
+| `lookback_hours` | integer (≥ 1) | `168` |
+| `stuck_minutes` | integer (≥ 0) | `30` |
+| `limit` | integer (≥ 1) | `20` |
 
 **Response**
 
@@ -125,7 +125,7 @@ Tell whether Odoo's modules are up to date as the Apps screen sees them: compare
 |---|---|---|
 | `include_odoo` | boolean | `False` |
 | `name` | string | `` |
-| `limit` | integer | `100` |
+| `limit` | integer (≥ 1) | `100` |
 
 **Response**
 
@@ -163,9 +163,9 @@ List overdue activities (mail.activity): follow-ups, to-dos and reminders someon
 
 | Parameter | Type | Default |
 |---|---|---|
-| `min_days` | integer | `1` |
+| `min_days` | integer (≥ 1) | `1` |
 | `user` | string | `` |
-| `limit` | integer | `50` |
+| `limit` | integer (≥ 1) | `50` |
 | `exclude_system` | boolean | `False` |
 
 **Response**
@@ -237,8 +237,8 @@ Review the open CRM opportunities and flag those with problems: no planned activ
 
 | Parameter | Type | Default |
 |---|---|---|
-| `stale_days` | integer | `30` |
-| `limit` | integer | `50` |
+| `stale_days` | integer (≥ 1) | `30` |
+| `limit` | integer (≥ 1) | `50` |
 
 **Response**
 
@@ -303,8 +303,8 @@ Analyze won, lost and open CRM opportunities: totals, win rate (won over won plu
 
 | Parameter | Type | Default |
 |---|---|---|
-| `days` | integer (optional) | — |
-| `limit` | integer | `30` |
+| `days` | integer (≥ 1) (optional) | — |
+| `limit` | integer (≥ 1) | `30` |
 
 **Response**
 
@@ -381,8 +381,8 @@ Count each salesperson's quotations (sale.order): total and untaxed amount per s
 | Parameter | Type | Default |
 |---|---|---|
 | `salesperson` | string (optional) | — |
-| `days` | integer (optional) | — |
-| `limit` | integer | `10` |
+| `days` | integer (≥ 1) (optional) | — |
+| `limit` | integer (≥ 1) | `10` |
 
 **Response**
 
@@ -442,8 +442,8 @@ List confirmed sales orders that still have an amount to invoice (invoice_status
 
 | Parameter | Type | Default |
 |---|---|---|
-| `min_days` | integer | `30` |
-| `limit` | integer | `30` |
+| `min_days` | integer (≥ 0) | `30` |
+| `limit` | integer (≥ 1) | `30` |
 
 **Response**
 
@@ -500,8 +500,8 @@ Find payments and journal entries left in draft. Draft payments neither move the
 
 | Parameter | Type | Default |
 |---|---|---|
-| `min_days` | integer | `7` |
-| `limit` | integer | `50` |
+| `min_days` | integer (≥ 0) | `7` |
+| `limit` | integer (≥ 1) | `50` |
 
 **Response**
 

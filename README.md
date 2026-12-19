@@ -19,6 +19,8 @@ It talks to Odoo through the standard JSON-RPC API with an API key, uses only st
 | `list_uninvoiced_orders`          | Confirmed sales orders with an amount still to invoice.                                                      | `min_days` (30), `limit` (30)                                       |
 | `draft_accounting_entries`        | Payments and journal entries forgotten in draft, and activities left on processed payments.                  | `min_days` (7), `limit` (50)                                        |
 
+Integer parameters are bounded: `overdue_minutes`, `stuck_minutes` and the `min_days` of `list_uninvoiced_orders` and `draft_accounting_entries` must be at least 0; every other one at least 1. Out-of-range values are rejected before Odoo is queried; [`docs/tools.md`](docs/tools.md) lists each bound.
+
 Every tool returns structured JSON (pydantic models), so the client gets an output schema as well as the data. The full reference, generated from the code, is in [`docs/tools.md`](docs/tools.md).
 
 ### Example questions
@@ -136,7 +138,7 @@ src/odoo_mcp/
 ├── reference.py       # generates docs/tools.md from the registered tools
 ├── clients/odoo.py    # async JSON-RPC client with retries and date helpers
 ├── tools/             # one module per tool: logic + register(mcp)
-└── schemas/           # pydantic response models, one module per tool
+└── schemas/           # pydantic response models, one module per tool; params.py holds the bounded parameter types
 tests/                 # pytest + respx, one file per tool
 docs/                  # MkDocs Material technical docs
 main.py                # re-exports `mcp` for platforms that load a file

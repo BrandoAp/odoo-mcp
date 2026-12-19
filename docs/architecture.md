@@ -26,6 +26,13 @@ Each `tools/<name>.py` contains:
    returns a pydantic model, and
 2. `register(mcp)`, which wraps it with `@mcp.tool` and calls `get_client()`.
 
+The wrapper's integer parameters use the bounded types in `schemas/params.py`:
+`NonNegative` (≥ 0) when 0 is a meaningful "any age" threshold (such as `min_days`
+of `draft_accounting_entries`), otherwise `Positive` (≥ 1) for limits, windows and
+thresholds where 0 makes no sense (such as `stale_days`). FastMCP validates each call against them, so a
+negative `limit` is rejected with an error instead of silently cutting the result
+(`rows[:-5]`), and `limit=0`, which Odoo reads as "no limit", never reaches it.
+
 Its response models live in `schemas/<name>.py`. Keeping the logic outside the decorator
 makes it easy to test without MCP.
 

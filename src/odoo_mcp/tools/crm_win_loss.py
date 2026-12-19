@@ -30,6 +30,7 @@ from odoo_mcp.schemas.crm_win_loss import (
     WinLossGroup,
     WinLossReport,
 )
+from odoo_mcp.schemas.params import Positive
 
 LEAD_FIELDS = [
     "name",
@@ -162,7 +163,9 @@ async def crm_win_loss_analysis(
 
 def register(mcp: FastMCP) -> None:
     @mcp.tool(name="crm_win_loss_analysis")
-    async def crm_win_loss_analysis_tool(days: int | None = None, limit: int = 30) -> WinLossReport:
+    async def crm_win_loss_analysis_tool(
+        days: Positive | None = None, limit: Positive = 30
+    ) -> WinLossReport:
         """Analyze won, lost and open CRM opportunities: totals, win rate (won over won
         plus lost), expected revenue of won ones and median days to win, broken down by
         salesperson and by source. Includes loss reasons with their share and the lost
