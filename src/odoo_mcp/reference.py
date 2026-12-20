@@ -19,11 +19,15 @@ from odoo_mcp.server import mcp
 
 OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "tools.md"
 AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Instance", ("ops_safety_check", "ops_module_inventory")),
-    ("System data", ("data_cron_config_audit", "data_contact_email_quality", "overdue_activities")),
-    ("CRM", ("crm_pipeline_health", "crm_win_loss_analysis")),
-    ("Sales", ("sales_quotations_by_salesperson", "list_uninvoiced_orders")),
-    ("Accounting", ("draft_accounting_entries",)),
+    ("Instance configuration", ("ops_safety_check", "ops_module_inventory")),
+    (
+        "System data",
+        ("data_cron_config_audit", "data_contact_email_quality", "data_orphan_activities"),
+    ),
+    (
+        "Business data",
+        ("data_crm_lead_integrity", "data_order_invoice_mismatch", "data_stale_drafts"),
+    ),
 )
 OTHER_AREA = "Other"
 HEADER = """# Tool reference

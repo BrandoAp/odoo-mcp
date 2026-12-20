@@ -11,7 +11,9 @@ def build_report(
     """Drop findings below `min_severity`, sort the most severe and oldest first, and
     keep at most `limit` of them."""
     kept = [f for f in findings if SEVERITY_RANK[f.severity] >= SEVERITY_RANK[min_severity]]
-    kept.sort(key=lambda f: (-SEVERITY_RANK[f.severity], -(f.age_days or 0), f.model, f.record_id))
+    kept.sort(
+        key=lambda f: (-SEVERITY_RANK[f.severity], -(f.age_days or 0), f.model, f.record_id, f.rule)
+    )
     return DataQualityReport(
         check=check, scanned=scanned, findings=kept[:limit], truncated=len(kept) > limit
     )

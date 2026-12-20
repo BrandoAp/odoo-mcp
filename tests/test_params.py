@@ -8,27 +8,25 @@ from fastmcp.exceptions import ToolError
 
 from odoo_mcp.server import mcp
 from odoo_mcp.tools import (
-    crm_pipeline,
-    crm_win_loss,
     data_contact_email_quality,
+    data_crm_lead_integrity,
     data_cron_config_audit,
-    draft_entries,
+    data_order_invoice_mismatch,
+    data_orphan_activities,
+    data_stale_drafts,
     ops_module_inventory,
-    overdue_activities,
-    sales_quotations,
-    uninvoiced_orders,
+    ops_safety_check,
 )
 
 TOOL_MODULES = (
-    crm_pipeline,
     data_contact_email_quality,
     data_cron_config_audit,
+    data_crm_lead_integrity,
+    data_order_invoice_mismatch,
+    data_orphan_activities,
+    data_stale_drafts,
     ops_module_inventory,
-    crm_win_loss,
-    draft_entries,
-    overdue_activities,
-    sales_quotations,
-    uninvoiced_orders,
+    ops_safety_check,
 )
 
 INVALID: list[tuple[str, dict[str, Any]]] = [
@@ -37,18 +35,12 @@ INVALID: list[tuple[str, dict[str, Any]]] = [
     ("data_cron_config_audit", {"limit": -1}),
     ("data_contact_email_quality", {"min_bounces": 0}),
     ("data_contact_email_quality", {"limit": 0}),
-    ("overdue_activities", {"min_days": 0}),
-    ("overdue_activities", {"limit": -5}),
-    ("crm_pipeline_health", {"stale_days": 0}),
-    ("crm_pipeline_health", {"limit": -1}),
-    ("crm_win_loss_analysis", {"days": 0}),
-    ("crm_win_loss_analysis", {"limit": 0}),
-    ("sales_quotations_by_salesperson", {"days": -30}),
-    ("sales_quotations_by_salesperson", {"limit": 0}),
-    ("list_uninvoiced_orders", {"min_days": -1}),
-    ("list_uninvoiced_orders", {"limit": 0}),
-    ("draft_accounting_entries", {"min_days": -1}),
-    ("draft_accounting_entries", {"limit": -1}),
+    ("data_orphan_activities", {"limit": 0}),
+    ("data_crm_lead_integrity", {"limit": -5}),
+    ("data_order_invoice_mismatch", {"confirmed_within_days": 0}),
+    ("data_order_invoice_mismatch", {"limit": 0}),
+    ("data_stale_drafts", {"older_than_days": 0}),
+    ("data_stale_drafts", {"limit": -1}),
 ]
 
 
@@ -69,11 +61,17 @@ async def test_out_of_range_arguments_are_rejected(tool: str, arguments: dict[st
             await client.call_tool(tool, arguments)
 
 
-async def test_bounds_are_published_in_the_input_schema() -> None:
+@pytest.mark.parametrize("tool", ["data_stale_drafts", "data_orphan_activities"])
+async def test_unknown_severity_is_rejected(tool: str) -> None:
+    async with Client(mcp) as client:
+        with pytest.raises(ToolError):
+            await client.call_tool(tool, {"min_severity": "urgent"})
+
+
+async def test_bounds_and_severities_are_published_in_the_input_schema() -> None:
     async with Client(mcp) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
-    params = tools["draft_accounting_entries"].input_schema["properties"]
+    params = tools["data_stale_drafts"].input_schema["properties"]
     assert params["limit"]["minimum"] == 1
-    assert params["min_days"]["minimum"] == 0
-    days = tools["crm_win_loss_analysis"].input_schema["properties"]["days"]
-    assert {"type": "integer", "minimum": 1} in days["anyOf"]
+    assert params["older_than_days"]["minimum"] == 1
+    assert params["min_severity"]["enum"] == ["info", "warning", "critical"]
