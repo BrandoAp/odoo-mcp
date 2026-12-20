@@ -28,7 +28,7 @@ CLOSED: dict[str, tuple[list[Any], str]] = {
     "sale.order": (["state", "=", "cancel"], "the sales order is cancelled"),
     "account.move": (["state", "=", "cancel"], "the journal entry is cancelled"),
     "account.payment": (["state", "in", ["canceled", "rejected"]], "the payment is cancelled"),
-    "crm.lead": (["won_status", "=", "won"], "the opportunity is won"),
+    "crm.lead": (["stage_id.is_won", "=", True], "the opportunity is won"),
 }
 
 Problem = tuple[str, Severity, str]

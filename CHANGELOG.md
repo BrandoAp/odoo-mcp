@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `data_crm_lead_integrity` and `data_orphan_activities` no longer use
+  `crm.lead.won_status`, which was reported missing on Odoo 18. Won opportunities are
+  those in a won stage (`stage_id.is_won`); lost ones are archived.
+
 ## 0.2.0
 
 The project now focuses on the operational health and data quality of an Odoo

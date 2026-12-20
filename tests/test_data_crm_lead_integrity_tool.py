@@ -27,7 +27,7 @@ def lead(id: int, **values: Any) -> dict[str, Any]:
 
 
 def leads(args: list[Any], _kwargs: dict[str, Any]) -> list[dict[str, Any]]:
-    if ["won_status", "=", "won"] in args[0]:
+    if data_crm_lead_integrity.WON in args[0]:
         return [
             {"id": 8, "name": "Won with order", "order_ids": [5], "date_closed": False},
             {
@@ -91,3 +91,26 @@ async def test_tool_is_exposed_over_mcp(
     assert result.structured_content["check"] == "data_crm_lead_integrity"
     assert len(result.structured_content["findings"]) == 2
     assert result.structured_content["truncated"] is True
+
+
+async def test_outcome_does_not_use_won_status(
+    client: OdooClient, crm: dict[tuple[str, str], Any]
+) -> None:
+    domains: list[Any] = []
+
+    def recording(args: list[Any], kwargs: dict[str, Any]) -> list[dict[str, Any]]:
+        domains.append(args[0])
+        return leads(args, kwargs)
+
+    crm[("crm.lead", "search_read")] = recording
+    await data_crm_lead_integrity.data_crm_lead_integrity(client, now=NOW)
+    assert domains == [
+        [
+            ["type", "=", "opportunity"],
+            "|",
+            ["stage_id", "=", False],
+            ["stage_id.is_won", "=", False],
+        ],
+        [["type", "=", "opportunity"], ["stage_id.is_won", "=", True]],
+    ]
+    assert "won_status" not in str(domains)

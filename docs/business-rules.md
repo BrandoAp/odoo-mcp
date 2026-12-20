@@ -109,7 +109,7 @@ models the activities point to.
 | `missing_record` | critical | The record was deleted, or its model is no longer installed. |
 | `archived_record` | warning | The model has an `active` field and the record is archived. |
 | `inactive_assignee` | warning | `user_id` is an archived user. |
-| `closed_record` | info | The record is closed: `sale.order` cancelled, `account.move` cancelled, `account.payment` cancelled or rejected, `crm.lead` won. |
+| `closed_record` | info | The record is closed: `sale.order` cancelled, `account.move` cancelled, `account.payment` cancelled or rejected, `crm.lead` in a won stage (`stage_id.is_won`). |
 
 Each activity reports the worst problem of its record, plus `inactive_assignee` when it
 applies. `age_days` is the activity's age. Due dates are not checked.
@@ -124,9 +124,11 @@ activity itself once it is done
 
 ### `data_crm_lead_integrity`
 
-**Model:** `crm.lead` of type `opportunity`. Open ones have `won_status = pending`
-(`name`, `user_id`, `partner_id`, `activity_ids`, `date_deadline`, `expected_revenue`,
-`create_date`); won ones have `won_status = won` (`order_ids`, `date_closed`).
+**Model:** `crm.lead` of type `opportunity`. Open ones are active and have no stage
+or a stage that is not won (`stage_id.is_won` false) (`name`, `user_id`, `partner_id`, `activity_ids`, `date_deadline`, `expected_revenue`,
+`create_date`); won ones are in a won stage, `stage_id.is_won` true (`order_ids`,
+`date_closed`). Lost opportunities are archived, so the default active filter leaves
+them out. The tool does not use `won_status`, which may be missing from `crm.lead`.
 
 | Rule | Severity | When |
 |---|---|---|
@@ -140,8 +142,8 @@ activity itself once it is done
 Except where noted, `age_days` is the opportunity's age.
 
 **Why:** these are the fields the pipeline's kanban, forecast and activity views rely
-on, and `won_status` is stored from the stage's `is_won` flag and the record's `active`
-state ([CRM](https://www.odoo.com/documentation/18.0/applications/sales/crm.html),
+on. Marking an opportunity won moves it to a stage flagged `is_won`; marking it lost
+archives it ([CRM](https://www.odoo.com/documentation/18.0/applications/sales/crm.html),
 [crm_lead.py](https://github.com/odoo/odoo/blob/18.0/addons/crm/models/crm_lead.py),
 [sale_crm crm_lead.py](https://github.com/odoo/odoo/blob/18.0/addons/sale_crm/models/crm_lead.py)).
 
