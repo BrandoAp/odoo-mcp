@@ -1,7 +1,7 @@
 [project]
 name = "odoo-mcp"
-version = "0.1.0"
-description = "Read-only MCP server for monitoring an Odoo instance"
+version = "0.2.0"
+description = "Read-only MCP server that checks the operational health and data quality of an Odoo instance"
 requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=4.2.0",
