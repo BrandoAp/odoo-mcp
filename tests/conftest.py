@@ -64,3 +64,17 @@ def odoo_error(message: str) -> Callable[[dict[str, Any]], httpx.Response]:
         return httpx.Response(200, json={"jsonrpc": "2.0", "id": None, "error": error})
 
     return respond
+
+
+def by_model(table: dict[tuple[str, str], Any]) -> Callable[[dict[str, Any]], httpx.Response]:
+    """Answer execute_kw per (model, method). A value may be a callable that receives
+    the call's args and kwargs, to answer per domain."""
+
+    def respond(params: dict[str, Any]) -> httpx.Response:
+        model, method, args, kwargs = params["args"][3:7]
+        result = table[(model, method)]
+        if callable(result):
+            result = result(args, kwargs)
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": None, "result": result})
+
+    return respond

@@ -66,6 +66,10 @@ class OdooClient:
         return self._db
 
     @property
+    def username(self) -> str:
+        return self._username
+
+    @property
     def url(self) -> str:
         return str(self._http.base_url).rstrip("/")
 

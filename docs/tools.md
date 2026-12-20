@@ -7,11 +7,11 @@
 
 Every tool is read-only. Dates and times are in UTC.
 
-## System
+## Instance
 
-### `check_connection`
+### `ops_safety_check`
 
-Check the connection to Odoo: server version, database and authenticated user.
+Check whether this MCP server is configured safely: the API key logs in (authentication_failed otherwise), the user is not the administrator or the superuser (superuser_account), it does not belong to groups with broad write access such as Settings or Access Rights (broad_write_group), and ODOO_URL uses HTTPS (insecure_transport). The verdict is unsafe with any critical finding, review with any warning, safe otherwise.
 
 **Parameters**
 
@@ -21,139 +21,136 @@ No parameters.
 
 | Field | Type |
 |---|---|
-| `server_version` | string |
+| `checked_at` | datetime |
+| `odoo_url` | string |
 | `database` | string |
-| `uid` | integer |
-| `user_name` | string |
 | `login` | string |
-| `company` | string |
+| `authenticated` | boolean |
+| `verdict` | `safe` \| `review` \| `unsafe` |
+| `findings` | list of object [`ops_safety_check.findings[]`](#ops_safety_checkfindings) |
 
-### `list_cron_issues`
+<a id="ops_safety_checkfindings"></a>
+**`findings[]`**
 
-List Odoo's active scheduled actions (ir.cron) that are failing (failure_count > 0) or overdue (their next run was due more than `overdue_minutes` minutes ago). An empty list means they all work.
+| Field | Type |
+|---|---|
+| `rule` | `authentication_failed` \| `superuser_account` \| `broad_write_group` \| `insecure_transport` \| `user_not_readable` |
+| `severity` | `info` \| `warning` \| `critical` |
+| `detail` | string |
+
+### `ops_module_inventory`
+
+Inventory of the installed modules, counted by origin (odoo when the author is Odoo S.A., oca for the Odoo Community Association, other for third-party or in-house code), with author, recorded version and license. `origin` chooses which modules are listed (any for all); counts and findings always cover every installed module. Findings flag non-Odoo modules without a declared author (missing_author) or version (missing_version).
 
 **Parameters**
 
 | Parameter | Type | Default |
 |---|---|---|
-| `overdue_minutes` | integer (≥ 0) | `30` |
+| `origin` | `any` \| `odoo` \| `oca` \| `other` | `other` |
+| `limit` | integer (≥ 1) | `200` |
 
 **Response**
 
 | Field | Type |
 |---|---|
 | `checked_at` | datetime |
-| `active_crons` | integer |
-| `issues` | list of object [`list_cron_issues.issues[]`](#list_cron_issuesissues) |
+| `installed` | integer |
+| `by_origin` | dict `odoo` \| `oca` \| `other` → integer |
+| `modules` | list of object [`ops_module_inventory.modules[]`](#ops_module_inventorymodules) |
+| `findings` | list of object [`ops_module_inventory.findings[]`](#ops_module_inventoryfindings) |
+| `truncated` | boolean |
 
-<a id="list_cron_issuesissues"></a>
-**`issues[]`**
+<a id="ops_module_inventorymodules"></a>
+**`modules[]`**
 
 | Field | Type |
 |---|---|
-| `id` | integer |
 | `name` | string |
-| `problems` | list of `failing` \| `overdue` |
-| `interval` | string |
-| `lastcall` | datetime (optional) |
-| `nextcall` | datetime |
-| `minutes_overdue` | integer |
-| `failure_count` | integer |
-| `first_failure_date` | datetime (optional) |
+| `title` | string |
+| `author` | string |
+| `version` | string |
+| `license` | string |
+| `origin` | `odoo` \| `oca` \| `other` |
 
-### `list_mail_failures`
+<a id="ops_module_inventoryfindings"></a>
+**`findings[]`**
 
-List Odoo's outgoing emails (mail.mail) with problems: those that failed in the last `lookback_hours` hours and those still queued more than `stuck_minutes` minutes after they were due. Returns the totals and at most `limit` recent examples of each kind, with the failure reason and the source record.
+| Field | Type |
+|---|---|
+| `module` | string |
+| `rule` | `missing_author` \| `missing_version` |
+| `severity` | `info` \| `warning` \| `critical` |
+| `detail` | string |
+
+## System data
+
+### `data_cron_config_audit`
+
+Audit the configuration of every scheduled action (ir.cron), archived ones included. Findings: runs as an archived user (inactive_user), acts on a model that no longer exists (missing_model), active and scheduled more often than every `min_interval_minutes` minutes (high_frequency), archived with a next run already due, so re-enabling it fires it at once (archived_with_past_nextcall). It does not look at failures or delays. Findings are sorted by severity, then age.
 
 **Parameters**
 
 | Parameter | Type | Default |
 |---|---|---|
-| `lookback_hours` | integer (≥ 1) | `168` |
-| `stuck_minutes` | integer (≥ 0) | `30` |
-| `limit` | integer (≥ 1) | `20` |
-
-**Response**
-
-| Field | Type |
-|---|---|
-| `checked_at` | datetime |
-| `failed_count` | integer |
-| `stuck_count` | integer |
-| `failed` | list of object [`list_mail_failures.failed[]`](#list_mail_failuresfailed) |
-| `stuck` | list of object [`list_mail_failures.stuck[]`](#list_mail_failuresstuck) |
-
-<a id="list_mail_failuresfailed"></a>
-**`failed[]`**
-
-| Field | Type |
-|---|---|
-| `id` | integer |
-| `created_at` | datetime |
-| `scheduled_date` | datetime (optional) |
-| `subject` | string |
-| `email_from` | string |
-| `email_to` | string |
-| `failure_type` | string (optional) |
-| `failure_reason` | string (optional) |
-| `model` | string (optional) |
-| `res_id` | integer (optional) |
-
-<a id="list_mail_failuresstuck"></a>
-**`stuck[]`**
-
-| Field | Type |
-|---|---|
-| `id` | integer |
-| `created_at` | datetime |
-| `scheduled_date` | datetime (optional) |
-| `subject` | string |
-| `email_from` | string |
-| `email_to` | string |
-| `failure_type` | string (optional) |
-| `failure_reason` | string (optional) |
-| `model` | string (optional) |
-| `res_id` | integer (optional) |
-
-### `module_update_status`
-
-Tell whether Odoo's modules are up to date as the Apps screen sees them: compares the version of the code deployed on the server with the one stored in the database at the last upgrade. Flags modules whose new code is deployed but nobody clicked "Upgrade" (pending_upgrade), modules whose code is no longer on the server (code_missing), modules that never stored a version (no_db_version, normal for `studio_customization`) and modules left half installed, upgraded or uninstalled (pending_operation). For each module it gives both versions and the record's last change with who made it, which is not always an upgrade. By default it only reviews custom modules (author other than Odoo S.A.); `include_odoo` adds the standard ones. `name` filters by technical name. At most `limit` modules, those with problems first and then by name.
-
-**Parameters**
-
-| Parameter | Type | Default |
-|---|---|---|
-| `include_odoo` | boolean | `False` |
-| `name` | string | `` |
+| `min_interval_minutes` | integer (≥ 1) | `5` |
+| `min_severity` | `info` \| `warning` \| `critical` | `info` |
 | `limit` | integer (≥ 1) | `100` |
 
 **Response**
 
 | Field | Type |
 |---|---|
-| `checked_at` | datetime |
-| `include_odoo` | boolean |
-| `reviewed` | integer |
-| `by_state` | dict string → integer |
-| `problem_counts` | dict `pending_operation` \| `code_missing` \| `pending_upgrade` \| `no_db_version` → integer |
-| `issues_count` | integer |
-| `modules` | list of object [`module_update_status.modules[]`](#module_update_statusmodules) |
+| `check` | string |
+| `scanned` | integer |
+| `findings` | list of object [`data_cron_config_audit.findings[]`](#data_cron_config_auditfindings) |
+| `truncated` | boolean |
 
-<a id="module_update_statusmodules"></a>
-**`modules[]`**
+<a id="data_cron_config_auditfindings"></a>
+**`findings[]`**
 
 | Field | Type |
 |---|---|
-| `name` | string |
-| `title` | string (optional) |
-| `author` | string (optional) |
-| `state` | string |
-| `code_version` | string (optional) |
-| `db_version` | string (optional) |
-| `up_to_date` | boolean |
-| `problem` | `pending_operation` \| `code_missing` \| `pending_upgrade` \| `no_db_version` (optional) |
-| `last_change` | datetime (optional) |
-| `changed_by` | string (optional) |
+| `model` | string |
+| `record_id` | integer |
+| `record_name` | string |
+| `rule` | string |
+| `severity` | `info` \| `warning` \| `critical` |
+| `detail` | string |
+| `age_days` | integer (optional) |
+
+### `data_contact_email_quality`
+
+Find active contacts (res.partner) with problematic email addresses: at least `min_bounces` bounced emails (bounced_email), an email Odoo cannot parse (invalid_email), or the same email as a contact of another company (duplicate_email). `scanned` is the number of contacts with an email. Email addresses are never returned. It does not look at the outgoing mail queue.
+
+**Parameters**
+
+| Parameter | Type | Default |
+|---|---|---|
+| `min_bounces` | integer (≥ 1) | `1` |
+| `min_severity` | `info` \| `warning` \| `critical` | `info` |
+| `limit` | integer (≥ 1) | `100` |
+
+**Response**
+
+| Field | Type |
+|---|---|
+| `check` | string |
+| `scanned` | integer |
+| `findings` | list of object [`data_contact_email_quality.findings[]`](#data_contact_email_qualityfindings) |
+| `truncated` | boolean |
+
+<a id="data_contact_email_qualityfindings"></a>
+**`findings[]`**
+
+| Field | Type |
+|---|---|
+| `model` | string |
+| `record_id` | integer |
+| `record_name` | string |
+| `rule` | string |
+| `severity` | `info` \| `warning` \| `critical` |
+| `detail` | string |
+| `age_days` | integer (optional) |
 
 ### `overdue_activities`
 

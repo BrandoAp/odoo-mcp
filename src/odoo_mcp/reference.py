@@ -19,16 +19,8 @@ from odoo_mcp.server import mcp
 
 OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "tools.md"
 AREAS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    (
-        "System",
-        (
-            "check_connection",
-            "list_cron_issues",
-            "list_mail_failures",
-            "module_update_status",
-            "overdue_activities",
-        ),
-    ),
+    ("Instance", ("ops_safety_check", "ops_module_inventory")),
+    ("System data", ("data_cron_config_audit", "data_contact_email_quality", "overdue_activities")),
     ("CRM", ("crm_pipeline_health", "crm_win_loss_analysis")),
     ("Sales", ("sales_quotations_by_salesperson", "list_uninvoiced_orders")),
     ("Accounting", ("draft_accounting_entries",)),
