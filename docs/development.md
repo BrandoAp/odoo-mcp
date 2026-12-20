@@ -17,14 +17,19 @@ uv run mkdocs serve                       # these docs on 127.0.0.1:8000
 
 1. **Explore first.** Use `fields_get`, `read_group` and a small sample to confirm the
    fields, their types and how values are distributed.
-2. **Write the schema** in `src/odoo_mcp/schemas/<name>.py`.
+2. **Pick the prefix.** `ops_<name>` for instance configuration and security,
+   `data_<name>` for data quality. Commercial analytics is out of scope.
 3. **Write the tool** in `src/odoo_mcp/tools/<name>.py`: an async function that takes an
-   `OdooClient` and an injectable `now`, plus `register(mcp)`.
+   `OdooClient` and, when it uses the current time, an injectable `now`, plus `register(mcp)`. A `data_*` tool builds
+   `Finding`s and returns `build_report(...)`; an `ops_*` tool gets its own models in
+   `src/odoo_mcp/schemas/<name>.py`. Only call read methods: the client refuses the rest.
 4. **Register it** in `server.py` and add it to an area in `reference.py`.
 5. **Test it** in `tests/test_<name>_tool.py`, with the real format of every field and
    one test through `fastmcp.Client(mcp)`.
 6. **Document it**: a row in the README table, its rule in
-   [Business rules](business-rules.md), and `uv run python -m odoo_mcp.reference`.
+   [Business rules](business-rules.md) with the public Odoo source that justifies it,
+   a row in [Design provenance](design-provenance.md), and
+   `uv run python -m odoo_mcp.reference`.
 
 ## Claude Code automations
 

@@ -4,11 +4,14 @@
 
 - Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
 - Odoo 18 with the classic `/jsonrpc` API.
-- `sale`, `crm` and `account` installed for the sales, CRM and accounting tools.
+- `crm`, `sale` and `account` installed for `data_crm_lead_integrity`,
+  `data_order_invoice_mismatch` and `data_stale_drafts`; the other tools only need
+  `base` and `mail`.
 
 ## Credentials
 
-Create a dedicated Odoo user with read access to the models the tools use, then
+Create a dedicated Odoo user with read access to the models the tools use (run
+`ops_safety_check` to see whether it has more rights than it needs), then
 generate an API key in **Preferences → Account Security → New API Key**. Copy
 `.env.example` to `.env` and fill in:
 
@@ -31,7 +34,7 @@ uv run odoo-mcp        # stdio
 ## Claude Code
 
 The repo's `.mcp.json` registers the server. Open the project, approve it with `/mcp`
-and ask "Check the connection to Odoo".
+and ask "Is this Odoo MCP server configured safely?".
 
 ## Claude Desktop
 

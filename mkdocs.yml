@@ -1,5 +1,5 @@
 site_name: odoo-mcp
-site_description: Read-only MCP server for monitoring an Odoo instance from Claude.
+site_description: Read-only MCP server that checks the operational health and data quality of an Odoo instance.
 repo_url: https://github.com/bavilasx/odoo-mcp
 repo_name: bavilasx/odoo-mcp
 docs_dir: docs
@@ -41,3 +41,4 @@ nav:
   - Business rules: business-rules.md
   - Development: development.md
   - Tool reference: tools.md
+  - Design provenance: design-provenance.md
