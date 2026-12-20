@@ -92,3 +92,8 @@ async def test_tool_is_exposed_over_mcp(
         result = await mcp_client.call_tool("data_orphan_activities", {"min_severity": "critical"})
     assert result.structured_content is not None
     assert [f["record_id"] for f in result.structured_content["findings"]] == [3, 6]
+
+
+def test_won_opportunities_are_detected_by_stage() -> None:
+    condition, _ = data_orphan_activities.CLOSED["crm.lead"]
+    assert condition == ["stage_id.is_won", "=", True]

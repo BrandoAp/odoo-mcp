@@ -1,8 +1,10 @@
 """Which opportunities have incomplete or inconsistent data?
 
-Reads `crm.lead` records of type `opportunity`. Open ones are those whose stored
-`won_status` is `pending` (Odoo archives lost ones and sets `won` when the stage is a
-won stage). Each open opportunity is checked for the fields Odoo's own pipeline relies
+Reads `crm.lead` records of type `opportunity`. The outcome comes from fields every
+Odoo version has, not from `won_status`: an opportunity is won when its stage is a won
+stage (`stage_id.is_won`), and lost ones are archived (`active = False`), so the
+default active filter leaves them out. Open ones are active and not in a won stage
+(or have no stage). Each open opportunity is checked for the fields Odoo's own pipeline relies
 on: `user_id`, `partner_id`, `activity_ids`, `date_deadline` (a `date`, "Expected
 Closing") and `expected_revenue`. When `sale_crm` is installed (`order_ids` exists on
 `crm.lead`), won opportunities that are still active and have no sales order at all
@@ -31,6 +33,9 @@ OPEN_FIELDS = [
     "create_date",
 ]
 OPPORTUNITY = ["type", "=", "opportunity"]
+WON = ["stage_id.is_won", "=", True]
+# Not in a won stage; a lead without a stage is open too.
+NOT_WON = ["|", ["stage_id", "=", False], ["stage_id.is_won", "=", False]]
 
 
 def _open_findings(lead: dict[str, Any], now: datetime) -> list[Finding]:
@@ -85,7 +90,7 @@ async def _won_without_order(client: OdooClient, now: datetime) -> tuple[int, li
     won: list[dict[str, Any]] = await client.execute_kw(
         MODEL,
         "search_read",
-        [[OPPORTUNITY, ["won_status", "=", "won"]]],
+        [[OPPORTUNITY, WON]],
         {"fields": ["name", "order_ids", "date_closed"]},
     )
     findings = []
@@ -117,7 +122,7 @@ async def data_crm_lead_integrity(
     leads: list[dict[str, Any]] = await client.execute_kw(
         MODEL,
         "search_read",
-        [[OPPORTUNITY, ["won_status", "=", "pending"]]],
+        [[OPPORTUNITY, *NOT_WON]],
         {"fields": OPEN_FIELDS},
     )
     findings = [f for lead in leads for f in _open_findings(lead, now)]
