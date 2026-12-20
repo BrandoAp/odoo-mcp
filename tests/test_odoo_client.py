@@ -66,3 +66,7 @@ async def test_network_errors_are_retried(
 def test_parse_date_handles_odoo_dates() -> None:
     assert parse_date("2026-11-17") == date(2026, 11, 17)
     assert parse_date(False) is None
+
+
+async def test_url_is_exposed_without_trailing_slash(client: OdooClient) -> None:
+    assert client.url == "https://odoo.test"

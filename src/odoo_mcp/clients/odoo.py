@@ -35,8 +35,20 @@ def format_datetime(value: datetime) -> str:
     return value.astimezone(UTC).strftime(ODOO_DATETIME_FORMAT)
 
 
+# The only ORM methods this server may call. Anything else (create, write, unlink,
+# copy, action_*, button_*, message_post...) is refused before a request is sent,
+# so the read-only promise is enforced by the client, not by convention.
+ALLOWED_METHODS: frozenset[str] = frozenset(
+    {"search_read", "read", "search_count", "read_group", "fields_get", "search"}
+)
+
+
 class OdooError(Exception):
     """Error returned by Odoo, or failed authentication."""
+
+
+class ReadOnlyViolation(OdooError):
+    """A tool tried to call an ORM method outside ALLOWED_METHODS."""
 
 
 class OdooClient:
@@ -52,6 +64,10 @@ class OdooClient:
     @property
     def database(self) -> str:
         return self._db
+
+    @property
+    def url(self) -> str:
+        return str(self._http.base_url).rstrip("/")
 
     # Only network failures are retried; an Odoo error (access rights, data) won't improve.
     @retry(
@@ -103,6 +119,11 @@ class OdooClient:
         args: list[Any],
         kwargs: dict[str, Any] | None = None,
     ) -> Any:
+        if method not in ALLOWED_METHODS:
+            raise ReadOnlyViolation(
+                f"{model}.{method} is not allowed: odoo-mcp only calls "
+                + ", ".join(sorted(ALLOWED_METHODS))
+            )
         uid = await self.authenticate()
         return await self._call(
             "object",
