@@ -1,45 +1,69 @@
 # odoo-mcp
 
-A read-only [MCP](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets Claude (or any MCP client) monitor an Odoo 18 instance: scheduled actions, outgoing email, module upgrades, overdue activities, the CRM pipeline, quotations, uninvoiced orders and draft accounting entries.
+A read-only [MCP](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that checks the operational health and data quality of an Odoo 18 instance: whether the server itself is configured safely, what is installed, and which records and settings are incomplete, inconsistent or forgotten in a way that points to a broken process.
 
-It talks to Odoo through the standard JSON-RPC API with an API key, uses only standard Odoo modules and never writes anything.
+It talks to Odoo through the standard JSON-RPC API with an API key, uses only standard Odoo modules and never writes anything (see [Read-only guarantee](#read-only-guarantee)). Commercial analytics (sales performance, conversion rates, forecasts) is out of scope.
 
 ## Tools
 
-| Tool                              | What it does                                                                                                 | Parameters (default)                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `check_connection`                | Server version, database and authenticated user.                                                             | —                                                                   |
-| `list_cron_issues`                | Active scheduled actions that are failing or overdue.                                                        | `overdue_minutes` (30)                                              |
-| `list_mail_failures`              | Outgoing emails that failed or are stuck in the queue.                                                       | `lookback_hours` (168), `stuck_minutes` (30), `limit` (20)          |
-| `module_update_status`            | Modules whose deployed code differs from the version in the database, or left half installed.                | `include_odoo` (false), `name` (""), `limit` (100)                  |
-| `overdue_activities`              | Overdue activities grouped by assignee, record type and activity type.                                       | `min_days` (1), `user` (""), `limit` (50), `exclude_system` (false) |
-| `crm_pipeline_health`             | Open opportunities with problems, a summary per salesperson and won opportunities without a confirmed order. | `stale_days` (30), `limit` (50)                                     |
-| `crm_win_loss_analysis`           | Win rate, revenue and time to win by salesperson and source, plus loss reasons.                              | `days` (all), `limit` (30)                                          |
-| `sales_quotations_by_salesperson` | Quotations per salesperson by state, conversion rate and pending or expired quotations.                      | `salesperson` (all), `days` (all), `limit` (10)                     |
-| `list_uninvoiced_orders`          | Confirmed sales orders with an amount still to invoice.                                                      | `min_days` (30), `limit` (30)                                       |
-| `draft_accounting_entries`        | Payments and journal entries forgotten in draft, and activities left on processed payments.                  | `min_days` (7), `limit` (50)                                        |
+Tools are grouped by prefix: `ops_*` look at the instance's configuration and security, `data_*` look for data quality problems.
 
-Integer parameters are bounded: `overdue_minutes`, `stuck_minutes` and the `min_days` of `list_uninvoiced_orders` and `draft_accounting_entries` must be at least 0; every other one at least 1. Out-of-range values are rejected before Odoo is queried; [`docs/tools.md`](docs/tools.md) lists each bound.
+| Tool | What it finds | Parameters (default) |
+| --- | --- | --- |
+| `ops_safety_check` | Whether this server is configured safely: API key works, the user is not an administrator and has no broad write groups, HTTPS. | — |
+| `ops_module_inventory` | Installed modules by origin (Odoo, OCA, other) with author and version; third-party modules without author or version. | `origin` (other), `limit` (200) |
+| `data_cron_config_audit` | Scheduled actions run by archived users, on missing models, too frequent, or archived with a past next run. | `min_interval_minutes` (5), `min_severity` (info), `limit` (100) |
+| `data_contact_email_quality` | Contacts with bounced, unparseable or cross-company duplicate emails. | `min_bounces` (1), `min_severity` (info), `limit` (100) |
+| `data_orphan_activities` | Activities on deleted, archived or closed records, or assigned to archived users. | `min_severity` (info), `limit` (100) |
+| `data_crm_lead_integrity` | Open opportunities without salesperson, customer, activity or revenue, or past their closing date; won ones without an order. | `min_severity` (info), `limit` (100) |
+| `data_order_invoice_mismatch` | Confirmed orders whose invoiced quantities contradict ordered and delivered ones or the order's invoice status. | `confirmed_within_days` (365), `min_severity` (info), `limit` (100) |
+| `data_stale_drafts` | Payments and journal entries left in draft, critical when dated before the lock date. | `older_than_days` (14), `min_severity` (info), `limit` (100) |
 
-Every tool returns structured JSON (pydantic models), so the client gets an output schema as well as the data. The full reference, generated from the code, is in [`docs/tools.md`](docs/tools.md).
+Every `data_*` tool returns the same structure, a `DataQualityReport`: the `check` name, how many records were `scanned`, a list of `findings` (model, record id and name, `rule`, `severity` of `info`, `warning` or `critical`, a readable `detail` and `age_days`) sorted by severity then age, and `truncated` when `limit` cut the list. `min_severity` drops findings below that level. Integer parameters must be at least 1; out-of-range values are rejected before Odoo is queried. The full reference, generated from the code, is in [`docs/tools.md`](docs/tools.md), and each rule is explained in [`docs/business-rules.md`](docs/business-rules.md).
 
 ### Example questions
 
-- "Check the connection to Odoo."
-- "Are any scheduled actions failing?"
-- "Did any emails fail this week?"
-- "Which custom modules need an upgrade?"
-- "Which activities are overdue, without the system ones?"
-- "How healthy is the CRM pipeline?"
-- "What is our win rate over the last 90 days, and why do we lose deals?"
-- "How many quotations does each salesperson have pending?"
-- "Which confirmed orders haven't been invoiced after 30 days?"
-- "Are there payments or journal entries stuck in draft?"
+- "Is this Odoo MCP server configured safely?"
+- "Which third-party modules are installed, and do any lack an author?"
+- "Are any scheduled actions badly configured?"
+- "Which contacts have bouncing or invalid email addresses?"
+- "Are there activities left on deleted or cancelled records?"
+- "Which open opportunities have missing data? Only warnings and above."
+- "Do any confirmed orders have invoicing that doesn't add up?"
+- "Which payments or journal entries have been in draft for more than a month?"
+
+## Read-only guarantee
+
+The server never writes to Odoo, and that is enforced in code rather than by convention:
+
+- `clients/odoo.py` defines `ALLOWED_METHODS`: `search_read`, `read`, `search_count`, `read_group`, `fields_get` and `search`. `execute_kw` raises `ReadOnlyViolation` for any other method (`create`, `write`, `unlink`, `copy`, `action_*`, `message_post`...) **before** it authenticates or sends a request.
+- `tests/test_read_only_guard.py` checks that known write methods are refused with no HTTP request at all, and runs every registered tool against a simulated Odoo, asserting that each one only calls allowed methods.
+
+Use a dedicated Odoo user with read access anyway: `ops_safety_check` tells you if the configured user has more rights than it needs.
+
+## Migration from 0.1
+
+Version 0.2 replaces every tool. Names, parameters and responses changed, so update prompts and integrations that call them.
+
+| 0.1 tool | 0.2 replacement |
+| --- | --- |
+| `check_connection` | `ops_safety_check` |
+| `module_update_status` | `ops_module_inventory` |
+| `list_cron_issues` | `data_cron_config_audit` |
+| `list_mail_failures` | `data_contact_email_quality` |
+| `overdue_activities` | `data_orphan_activities` |
+| `crm_pipeline_health` | `data_crm_lead_integrity` |
+| `list_uninvoiced_orders` | `data_order_invoice_mismatch` |
+| `draft_accounting_entries` | `data_stale_drafts` |
+| `crm_win_loss_analysis` | removed (commercial analytics) |
+| `sales_quotations_by_salesperson` | removed (commercial analytics) |
+
+The replacements answer different questions: they check configuration and data quality, not runtime failures or sales performance. [`CHANGELOG.md`](CHANGELOG.md) has the details.
 
 ## Requirements
 
 - Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
-- Odoo 18 (the classic `/jsonrpc` API) with `sale`, `crm` and `account` installed for the sales, CRM and accounting tools. The system tools only need `base` and `mail`.
+- Odoo 18 (the classic `/jsonrpc` API). `data_crm_lead_integrity`, `data_order_invoice_mismatch` and `data_stale_drafts` need `crm`, `sale` and `account`; the other tools only need `base` and `mail`.
 - An Odoo user with read access to those models and an [API key](https://www.odoo.com/documentation/18.0/developer/reference/external_api.html#api-keys) (Preferences → Account Security → New API Key). A dedicated read-only user is best.
 
 ## Installation
@@ -67,7 +91,7 @@ The server reads `.env` from the project folder even when the client starts it f
 
 ### Claude Code
 
-The repo ships a `.mcp.json`, so Claude Code picks the server up when you open the project. Approve it with `/mcp` and ask "Check the connection to Odoo".
+The repo ships a `.mcp.json`, so Claude Code picks the server up when you open the project. Approve it with `/mcp` and ask "Is this Odoo MCP server configured safely?".
 
 To use it from any folder:
 
@@ -137,8 +161,8 @@ src/odoo_mcp/
 ├── settings.py        # configuration from .env (pydantic-settings)
 ├── reference.py       # generates docs/tools.md from the registered tools
 ├── clients/odoo.py    # async JSON-RPC client with retries and date helpers
-├── tools/             # one module per tool: logic + register(mcp)
-└── schemas/           # pydantic response models, one module per tool; params.py holds the bounded parameter types
+├── tools/             # one module per tool (ops_*.py, data_*.py): logic + register(mcp); _report.py holds shared helpers
+└── schemas/           # pydantic models: data_quality.py (shared by data_* tools), one module per ops_* tool, params.py
 tests/                 # pytest + respx, one file per tool
 docs/                  # MkDocs Material technical docs
 main.py                # re-exports `mcp` for platforms that load a file
@@ -147,7 +171,7 @@ main.py                # re-exports `mcp` for platforms that load a file
 ### Adding a tool
 
 1. Explore the data read-only (`fields_get`, `read_group`, a small sample) to confirm fields and types.
-2. Create `schemas/<name>.py`, `tools/<name>.py` (an async function that takes an `OdooClient` plus `register(mcp)`) and `tests/test_<name>_tool.py`.
+2. Name it `ops_<name>` (configuration and security) or `data_<name>` (data quality). Create `tools/<name>.py` (an async function that takes an `OdooClient` plus `register(mcp)`) and `tests/test_<name>_tool.py`. A `data_*` tool returns `DataQualityReport` through `tools/_report.build_report`; an `ops_*` tool gets its own `schemas/<name>.py`.
 3. Register it in `server.py`, add it to an area in `reference.py` and regenerate the reference.
 4. Add a row to the table above and its rule to `docs/business-rules.md`.
 

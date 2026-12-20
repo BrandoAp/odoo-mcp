@@ -1,29 +1,25 @@
 from fastmcp import FastMCP
 
 from odoo_mcp.tools import (
-    connection,
-    crm_pipeline,
-    crm_win_loss,
-    crons,
-    draft_entries,
-    mail,
-    module_updates,
-    overdue_activities,
-    sales_quotations,
-    uninvoiced_orders,
+    data_contact_email_quality,
+    data_crm_lead_integrity,
+    data_cron_config_audit,
+    data_order_invoice_mismatch,
+    data_orphan_activities,
+    data_stale_drafts,
+    ops_module_inventory,
+    ops_safety_check,
 )
 
 mcp = FastMCP("odoo-mcp")
-connection.register(mcp)
-crons.register(mcp)
-mail.register(mcp)
-module_updates.register(mcp)
-overdue_activities.register(mcp)
-crm_pipeline.register(mcp)
-crm_win_loss.register(mcp)
-sales_quotations.register(mcp)
-uninvoiced_orders.register(mcp)
-draft_entries.register(mcp)
+ops_safety_check.register(mcp)
+ops_module_inventory.register(mcp)
+data_cron_config_audit.register(mcp)
+data_contact_email_quality.register(mcp)
+data_orphan_activities.register(mcp)
+data_crm_lead_integrity.register(mcp)
+data_order_invoice_mismatch.register(mcp)
+data_stale_drafts.register(mcp)
 
 
 def main() -> None:

@@ -1,60 +1,66 @@
-# Template: src/odoo_mcp/tools/<name>.py
-"""What the tool checks and which module the rule comes from.
+# Template: src/odoo_mcp/tools/data_<name>.py (the module is named after the tool)
+"""The question the tool answers and why it points to a broken process.
 
-Explain here the module rule you reproduce (the module's file and method) and any
-misleading Odoo data you found while exploring the real data.
+Name the standard Odoo 18 model and fields it reads and what Odoo means by them, with
+the public documentation or source that says so (it also goes in
+docs/business-rules.md and docs/design-provenance.md).
 """
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastmcp import FastMCP
-from odoo_mcp.schemas.example import ExampleIssue, ExampleProblem, ExampleReport
 
-from odoo_mcp.clients.odoo import OdooClient, get_client, parse_date
+from odoo_mcp.clients.odoo import OdooClient, get_client, parse_date, parse_datetime
+from odoo_mcp.schemas.data_quality import DataQualityReport, Finding, Severity
 from odoo_mcp.schemas.params import Positive
+from odoo_mcp.tools._report import build_report, display
 
+CHECK = "data_example"  # the tool's name, also the report's `check`
 MODEL = "some.model"
-FIELDS = ["name", "due_date"]  # never large or personal fields (payloads, images)
-PROBLEMS: tuple[ExampleProblem, ...] = ("problem_a", "problem_b")
+FIELDS = ["name", "due_date", "create_date"]  # never large or personal fields
 
 
-async def example_tool(
-    client: OdooClient, days: int = 30, limit: int = 50, now: datetime | None = None
-) -> ExampleReport:
+async def data_example(
+    client: OdooClient,
+    older_than_days: int = 30,
+    min_severity: Severity = "info",
+    limit: int = 100,
+    now: datetime | None = None,
+) -> DataQualityReport:
     now = now or datetime.now(UTC)  # injectable `now` for tests
-    today = now.date()
+    # Only read methods: the client refuses anything outside ALLOWED_METHODS.
     rows: list[dict[str, Any]] = await client.execute_kw(
         MODEL, "search_read", [[]], {"fields": FIELDS}
     )
 
-    issues: list[ExampleIssue] = []
+    findings: list[Finding] = []
     for row in rows:
+        created = parse_datetime(row["create_date"])
         due = parse_date(row["due_date"])
-        problems: list[ExampleProblem] = []
-        if due and due < today:
-            problems.append("problem_a")
-        if due and due < today - timedelta(days=days):
-            problems.append("problem_b")
-        if problems:
-            issues.append(
-                ExampleIssue(id=row["id"], name=row["name"], problems=problems, due_date=due)
+        if due and due < (now - timedelta(days=older_than_days)).date():
+            findings.append(
+                Finding(
+                    model=MODEL,
+                    record_id=row["id"],
+                    record_name=display(row["name"], f"Record {row['id']}"),
+                    rule="rule_a",
+                    severity="warning",
+                    detail=f"due on {due.isoformat()} and still open",
+                    age_days=(now - created).days if created else None,
+                )
             )
 
-    issues.sort(key=lambda i: (-len(i.problems), i.name))
-    return ExampleReport(
-        checked_at=now,
-        records=len(rows),
-        problem_counts={p: sum(p in i.problems for i in issues) for p in PROBLEMS},
-        issues_count=len(issues),
-        issues=issues[:limit],
-    )
+    # Applies min_severity, sorts by severity then age, cuts at limit.
+    return build_report(CHECK, len(rows), findings, min_severity, limit)
 
 
 def register(mcp: FastMCP) -> None:
-    @mcp.tool(name="example_tool")
-    async def example_tool_tool(days: Positive = 30, limit: Positive = 50) -> ExampleReport:
-        """Docstring for the model: what it checks, what each problem means (with its
-        name in parentheses), what the parameters do and in which order it returns
-        results."""
-        return await example_tool(get_client(), days, limit)
+    @mcp.tool(name=CHECK)
+    async def data_example_tool(
+        older_than_days: Positive = 30, min_severity: Severity = "info", limit: Positive = 100
+    ) -> DataQualityReport:
+        """Docstring for the model: the question it answers, each rule with its name in
+        parentheses, what the parameters do, what age_days means and that findings are
+        sorted by severity, then age."""
+        return await data_example(get_client(), older_than_days, min_severity, limit)

@@ -12,5 +12,5 @@ from pydantic import Field
 
 # At least 1: limits, windows in days or hours, thresholds where 0 makes no sense.
 Positive = Annotated[int, Field(ge=1)]
-# At least 0: thresholds where 0 is a meaningful "any age", such as overdue_minutes.
+# At least 0: thresholds where 0 is a meaningful "any age" (no current tool needs one).
 NonNegative = Annotated[int, Field(ge=0)]
